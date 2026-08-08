@@ -12,6 +12,7 @@ import de.miraculixx.ghg_bot.modules.other.FanartHighlighting
 import de.miraculixx.ghg_bot.modules.other.ThreadChannel
 import de.miraculixx.ghg_bot.modules.tickets.TicketMessages
 import de.miraculixx.ghg_bot.modules.voice.AlwaysOneFree
+import de.miraculixx.ghg_bot.modules.voice.VoiceReportPanel
 import de.miraculixx.ghg_bot.utils.log.LOGGER
 import de.miraculixx.ghg_bot.utils.manager.ButtonManager
 import de.miraculixx.ghg_bot.utils.manager.DropDownManager
@@ -100,6 +101,7 @@ class Main {
         Warnings
         ThreadChannel
         AlwaysOneFree
+        VoiceReportPanel
 
         AutoSupportMessages()
         AutoSupportReactions()

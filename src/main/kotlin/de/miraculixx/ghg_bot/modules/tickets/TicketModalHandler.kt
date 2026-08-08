@@ -44,11 +44,29 @@ object TicketModalHandler : ModalEvent {
         it.deferReply(true).queue()
         val hook = it.hook
         val channel = it.channel
-        if (channel !is TextChannel) return
         LOGGER.info("Ticket modal '${it.modalId}' submitted by ${member.user.name} (${member.id}) in #${channel.name}")
 
-        when (it.modalId) {
-            "TICKET-REPORT" -> {
+        when {
+            it.modalId.startsWith("TICKET-REPORT-VOICE:") -> {
+                val voiceChannelID = it.modalId.substringAfterLast(':').toLongOrNull()
+                val voiceChannel = voiceChannelID?.let { id -> it.guild?.getVoiceChannelById(id) }
+                val reported = it.getValue("USER")?.asMentions?.members?.firstOrNull()
+
+                if (voiceChannel == null) {
+                    hook.editMessage(content = "Der Voice-Channel existiert nicht mehr.").queue()
+                    return
+                }
+                if (reported?.voiceState?.channel?.idLong != voiceChannel.idLong) {
+                    hook.editMessage(content = "Der ausgewählte Nutzer ist nicht mehr in diesem Voice-Channel.").queue()
+                    return
+                }
+
+                member.createTicket(TicketType.REPORT, hook) { thread ->
+                    thread.setupReportTicket(member, reported, message, "Voice Channel")
+                }
+            }
+
+            it.modalId == "TICKET-REPORT" -> {
                 val type = it.getValue("TYPE")?.asStringList?.firstOrNull() ?: "Nicht angegeben"
                 if (type == "SPAM") {
                     hook.editMessage(content = "## Vielen Dank für die Meldung\n" +
@@ -72,7 +90,7 @@ object TicketModalHandler : ModalEvent {
                 }
             }
 
-            "TICKET-OTHER" -> member.createTicket(TicketType.OTHER, hook) { thread ->
+            it.modalId == "TICKET-OTHER" -> member.createTicket(TicketType.OTHER, hook) { thread ->
                 thread.setupOtherTicket(member, message)
             }
 
@@ -169,4 +187,20 @@ object TicketModalHandler : ModalEvent {
                 }
             }
         }
+
+    fun getVoiceReportModal(channelID: Long) = Modal("TICKET-REPORT-VOICE:$channelID", "Voice-Nutzer melden") {
+        label("Nutzer im Voice-Channel") {
+            child = EntitySelectMenu("USER", listOf(EntitySelectMenu.SelectTarget.USER))
+        }
+
+        label("Grund") {
+            description = "Beschreibe so genau wie möglich, warum du den Nutzer meldest."
+            child = TextInput(
+                "CONTENT",
+                TextInputStyle.PARAGRAPH,
+                placeholder = "Der Nutzer macht...",
+                requiredLength = 50..2000
+            )
+        }
+    }
 }

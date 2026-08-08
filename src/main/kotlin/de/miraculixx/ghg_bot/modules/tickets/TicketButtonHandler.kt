@@ -5,6 +5,7 @@ import de.miraculixx.ghg_bot.utils.cache.ticketArchive
 import de.miraculixx.ghg_bot.utils.cache.ticketQuestionRole
 import de.miraculixx.ghg_bot.utils.cache.ticketReportRole
 import de.miraculixx.ghg_bot.utils.entities.ButtonEvent
+import dev.minn.jda.ktx.messages.reply_
 import dev.minn.jda.ktx.messages.Embed
 import dev.minn.jda.ktx.messages.editMessage
 import dev.minn.jda.ktx.messages.send
@@ -25,20 +26,30 @@ class TicketButtonHandler : ButtonEvent {
     override suspend fun trigger(it: ButtonInteractionEvent) {
         val member = it.member ?: return
 
-        when (it.componentId) {
-            "TICKET-CLOSE" -> {
+        when {
+            it.componentId.startsWith("TICKET-REPORT-VOICE:") -> {
+                val voiceChannelID = it.componentId.substringAfterLast(':').toLongOrNull()
+                val voiceChannel = voiceChannelID?.let { id -> it.guild?.getVoiceChannelById(id) }
+                if (voiceChannel == null) {
+                    it.reply_("Der Voice-Channel existiert nicht mehr.", ephemeral = true).queue()
+                    return
+                }
+                it.replyModal(TicketModalHandler.getVoiceReportModal(voiceChannel.idLong)).queue()
+            }
+
+            it.componentId == "TICKET-CLOSE" -> {
                 it.message.editMessageComponents().queue()
                 it.deferReply().queue()
                 closeTicket(getChannel(it) ?: return, it.hook, member, "Dein Ticket wurde beantwortet.\nSchaue ins Archiv, solltest du die Antwort nicht mitbekommen haben!")
             }
 
-            "TICKET-CLOSE-REPORT" -> {
+            it.componentId == "TICKET-CLOSE-REPORT" -> {
                 it.message.editMessageComponents().queue()
                 it.deferReply().queue()
                 closeTicket(getChannel(it) ?: return, it.hook, member, "Vielen Dank für deinen Report!\nWir haben dementsprechend gehandelt.")
             }
 
-            "TICKET-CLOSE-REPORTPROOF" -> {
+            it.componentId == "TICKET-CLOSE-REPORTPROOF" -> {
                 it.message.editMessageComponents().queue()
                 it.deferReply().queue()
                 val reason = "Da du keinen (gültigen) Beweis liefern konntest, wurde dein Ticket geschlossen. Bitte füge in Zukunft immer einen handfesten Beweis an!"
